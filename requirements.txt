@@ -1,0 +1,10 @@
+streamlit
+google-genai
+python-dotenv
+duckduckgo-search
+googlesearch-python
+requests
+beautifulsoup4
+trafilatura
+pandas
+plotly
