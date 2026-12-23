@@ -1130,6 +1130,40 @@ if is_dark:
         box-shadow: 0 2px 8px rgba(24,119,242,0.4) !important;
         text-decoration: none !important;
     }
+
+    /* Guest / Demo Tester 1-Click Button (Dark Mode) */
+    div[class*="st-key-gate_demo_tester_btn_"] {
+        margin-top: 8px !important;
+    }
+    div[class*="st-key-gate_demo_tester_btn_"] button {
+        width: 100% !important;
+        border-radius: 10px !important;
+        font-size: 0.88rem !important;
+        font-weight: 600 !important;
+        padding: 10px 16px !important;
+        min-height: 42px !important;
+        background: rgba(16, 185, 129, 0.12) !important;
+        background-color: rgba(16, 185, 129, 0.12) !important;
+        border: 1px solid rgba(52, 211, 153, 0.40) !important;
+        color: #6EE7B7 !important;
+        transition: all 0.2s ease-in-out !important;
+    }
+    div[class*="st-key-gate_demo_tester_btn_"] button p {
+        color: #6EE7B7 !important;
+        font-weight: 600 !important;
+        font-size: 0.88rem !important;
+    }
+    div[class*="st-key-gate_demo_tester_btn_"] button:hover {
+        background: rgba(16, 185, 129, 0.22) !important;
+        background-color: rgba(16, 185, 129, 0.22) !important;
+        border-color: #34D399 !important;
+        color: #ECFDF5 !important;
+        box-shadow: 0 2px 10px rgba(16, 185, 129, 0.28) !important;
+        transform: translateY(-1px) !important;
+    }
+    div[class*="st-key-gate_demo_tester_btn_"] button:hover p {
+        color: #ECFDF5 !important;
+    }
     </style>
     """
 else:
@@ -1484,6 +1518,41 @@ else:
         color: #FFFFFF !important;
         box-shadow: 0 2px 8px rgba(24,119,242,0.4) !important;
         text-decoration: none !important;
+    }
+
+    /* Guest / Demo Tester 1-Click Button (Light Mode) */
+    div[class*="st-key-gate_demo_tester_btn_"] {
+        margin-top: 8px !important;
+    }
+    div[class*="st-key-gate_demo_tester_btn_"] button {
+        width: 100% !important;
+        border-radius: 10px !important;
+        font-size: 0.88rem !important;
+        font-weight: 600 !important;
+        padding: 10px 16px !important;
+        min-height: 42px !important;
+        background: #ECFDF5 !important;
+        background-color: #ECFDF5 !important;
+        border: 1px solid #6EE7B7 !important;
+        color: #047857 !important;
+        box-shadow: 0 1px 2px rgba(16, 185, 129, 0.08) !important;
+        transition: all 0.2s ease-in-out !important;
+    }
+    div[class*="st-key-gate_demo_tester_btn_"] button p {
+        color: #047857 !important;
+        font-weight: 600 !important;
+        font-size: 0.88rem !important;
+    }
+    div[class*="st-key-gate_demo_tester_btn_"] button:hover {
+        background: #D1FAE5 !important;
+        background-color: #D1FAE5 !important;
+        border-color: #10B981 !important;
+        color: #065F46 !important;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.18) !important;
+        transform: translateY(-1px) !important;
+    }
+    div[class*="st-key-gate_demo_tester_btn_"] button:hover p {
+        color: #065F46 !important;
     }
 
     /* ---------------------------------------------------- */
@@ -7639,7 +7708,12 @@ with st.sidebar:
             role_badge_bg = "rgba(34, 197, 94, 0.15)"
             role_badge_border = "rgba(34, 197, 94, 0.4)"
             role_badge_color = "#4ADE80" if is_dark else "#15803D"
-        provider_badge_color = '#60A5FA' if u_provider == 'Google' else ('#3B82F6' if u_provider == 'Facebook' else ('#A1A1AA' if is_dark else '#71717A'))
+        provider_badge_color = (
+            '#60A5FA' if u_provider == 'Google'
+            else ('#3B82F6' if u_provider == 'Facebook'
+            else (('#34D399' if is_dark else '#059669') if str(u_provider).lower() == 'demo'
+            else ('#A1A1AA' if is_dark else '#71717A')))
+        )
 
         st.markdown(textwrap.dedent(f"""
         <div class="credent-session-card" style="background: {card_bg}; border: 1px solid {card_border}; border-radius: 12px; padding: 14px 14px 12px 14px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,{'0.28' if is_dark else '0.05'});">
@@ -7822,12 +7896,24 @@ if not is_authenticated():
 
             has_google_oauth = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
             has_fb_oauth = bool(FB_CLIENT_ID and FB_CLIENT_SECRET)
-            if has_google_oauth or has_fb_oauth:
-                st.markdown("<div style='text-align: center; margin: 16px 0; color: #71717A; font-size: 0.85rem;'>─── OR CONTINUE WITH ───</div>", unsafe_allow_html=True)
-                if has_google_oauth:
-                    st.markdown(f'<a href="{auth_url}" target="_blank" rel="noopener noreferrer" class="google-oauth-btn"><svg width="18" height="18" viewBox="0 0 24 24" style="margin-right: 10px; flex-shrink: 0;"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.35 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg><span>Continue with Google</span></a>', unsafe_allow_html=True)
-                if has_fb_oauth:
-                    st.markdown(f'<a href="{get_facebook_auth_url()}" target="_blank" rel="noopener noreferrer" class="facebook-oauth-btn"><svg style="width:18px;height:18px;margin-right:8px;fill:white;" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><span>Continue with Facebook</span></a>', unsafe_allow_html=True)
+            st.markdown("<div style='text-align: center; margin: 16px 0 12px 0; color: #71717A; font-size: 0.85rem;'>─── OR CONTINUE WITH ───</div>", unsafe_allow_html=True)
+            if has_google_oauth:
+                st.markdown(f'<a href="{auth_url}" target="_blank" rel="noopener noreferrer" class="google-oauth-btn"><svg width="18" height="18" viewBox="0 0 24 24" style="margin-right: 10px; flex-shrink: 0;"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.35 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg><span>Continue with Google</span></a>', unsafe_allow_html=True)
+            if has_fb_oauth:
+                st.markdown(f'<a href="{get_facebook_auth_url()}" target="_blank" rel="noopener noreferrer" class="facebook-oauth-btn"><svg style="width:18px;height:18px;margin-right:8px;fill:white;" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><span>Continue with Facebook</span></a>', unsafe_allow_html=True)
+
+            if st.button("⚡ Continue as Guest / Demo Tester (1-Click)", key="gate_demo_tester_btn_in", use_container_width=True):
+                set_authenticated_session(
+                    full_name="Demo Tester",
+                    email="tester@credent.local",
+                    role="tester",
+                    provider="demo"
+                )
+                st.rerun()
+            st.markdown(
+                f"<div style='text-align: center; margin-top: 6px; font-size: 0.76rem; color: {sub_color};'>Instant demo access for advisers, panelists &amp; evaluators — no password or OAuth required.</div>",
+                unsafe_allow_html=True
+            )
 
         with auth_tab_up:
             with st.form("gate_register_form", border=False):
@@ -7864,12 +7950,24 @@ if not is_authenticated():
 
             has_google_oauth = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
             has_fb_oauth = bool(FB_CLIENT_ID and FB_CLIENT_SECRET)
-            if has_google_oauth or has_fb_oauth:
-                st.markdown("<div style='text-align: center; margin: 16px 0; color: #71717A; font-size: 0.85rem;'>─── OR CONTINUE WITH ───</div>", unsafe_allow_html=True)
-                if has_google_oauth:
-                    st.markdown(f'<a href="{auth_url}" target="_blank" rel="noopener noreferrer" class="google-oauth-btn"><svg width="18" height="18" viewBox="0 0 24 24" style="margin-right: 10px; flex-shrink: 0;"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.35 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg><span>Continue with Google</span></a>', unsafe_allow_html=True)
-                if has_fb_oauth:
-                    st.markdown(f'<a href="{get_facebook_auth_url()}" target="_blank" rel="noopener noreferrer" class="facebook-oauth-btn"><svg style="width:18px;height:18px;margin-right:8px;fill:white;" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><span>Continue with Facebook</span></a>', unsafe_allow_html=True)
+            st.markdown("<div style='text-align: center; margin: 16px 0 12px 0; color: #71717A; font-size: 0.85rem;'>─── OR CONTINUE WITH ───</div>", unsafe_allow_html=True)
+            if has_google_oauth:
+                st.markdown(f'<a href="{auth_url}" target="_blank" rel="noopener noreferrer" class="google-oauth-btn"><svg width="18" height="18" viewBox="0 0 24 24" style="margin-right: 10px; flex-shrink: 0;"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.35 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg><span>Continue with Google</span></a>', unsafe_allow_html=True)
+            if has_fb_oauth:
+                st.markdown(f'<a href="{get_facebook_auth_url()}" target="_blank" rel="noopener noreferrer" class="facebook-oauth-btn"><svg style="width:18px;height:18px;margin-right:8px;fill:white;" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><span>Continue with Facebook</span></a>', unsafe_allow_html=True)
+
+            if st.button("⚡ Continue as Guest / Demo Tester (1-Click)", key="gate_demo_tester_btn_up", use_container_width=True):
+                set_authenticated_session(
+                    full_name="Demo Tester",
+                    email="tester@credent.local",
+                    role="tester",
+                    provider="demo"
+                )
+                st.rerun()
+            st.markdown(
+                f"<div style='text-align: center; margin-top: 6px; font-size: 0.76rem; color: {sub_color};'>Instant demo access for advisers, panelists &amp; evaluators — no password or OAuth required.</div>",
+                unsafe_allow_html=True
+            )
 
     st.stop()
 
