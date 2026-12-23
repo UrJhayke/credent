@@ -79,7 +79,7 @@ def get_google_redirect_uri() -> str:
     """
     env_uri = get_secret("GOOGLE_REDIRECT_URI", "", "REDIRECT_URI")
     if env_uri:
-        return env_uri
+        return env_uri.strip().rstrip("/")
 
     try:
         if hasattr(st, "context") and hasattr(st.context, "headers"):
@@ -88,7 +88,12 @@ def get_google_redirect_uri() -> str:
             origin = (headers.get("origin") or headers.get("referer") or "").lower().strip()
 
             if "streamlit.app" in host:
-                return f"https://{host}"
+                return f"https://{host}".rstrip("/")
+
+            if "streamlit.app" in origin:
+                parsed_origin = urlparse(origin)
+                if parsed_origin.netloc and "streamlit.app" in parsed_origin.netloc:
+                    return f"https://{parsed_origin.netloc}".rstrip("/")
 
             is_cf = bool(
                 headers.get("cf-ray")
@@ -98,7 +103,7 @@ def get_google_redirect_uri() -> str:
             )
 
             if is_cf:
-                return f"https://{host}" if "trycloudflare.com" in host else CLOUDFLARE_TUNNEL_URL
+                return (f"https://{host}" if "trycloudflare.com" in host else CLOUDFLARE_TUNNEL_URL).strip().rstrip("/")
 
             if any(local_host in host for local_host in ["localhost:8501", "127.0.0.1:8501"]) or any(local_host in origin for local_host in ["localhost:8501", "127.0.0.1:8501"]):
                 return "http://localhost:8501"
@@ -110,7 +115,7 @@ def get_google_redirect_uri() -> str:
         if "localhost" in host_param or "127.0.0.1" in host_param:
             return "http://localhost:8501"
         if "trycloudflare.com" in host_param:
-            return CLOUDFLARE_TUNNEL_URL
+            return CLOUDFLARE_TUNNEL_URL.strip().rstrip("/")
     except Exception:
         pass
 
@@ -259,13 +264,27 @@ GOOGLE_AUTH_URL = auth_url
 
 FB_CLIENT_ID = get_secret("FACEBOOK_CLIENT_ID", "", "FB_CLIENT_ID")
 FB_CLIENT_SECRET = get_secret("FACEBOOK_CLIENT_SECRET", "", "FB_CLIENT_SECRET")
-FB_REDIRECT_URI = get_secret("FACEBOOK_REDIRECT_URI", "", "FB_REDIRECT_URI", "REDIRECT_URI")
+
+
+def get_facebook_redirect_uri() -> str:
+    """
+    Returns the normalized Facebook OAuth redirect_uri (trailing slash stripped)
+    so the initial OAuth dialog request and token exchange POST request are identical.
+    """
+    fb_uri = get_secret("FACEBOOK_REDIRECT_URI", "", "FB_REDIRECT_URI", "REDIRECT_URI")
+    if fb_uri:
+        return fb_uri.strip().rstrip("/")
+    return get_google_redirect_uri().strip().rstrip("/")
+
+
+FB_REDIRECT_URI = get_facebook_redirect_uri()
 
 
 def get_facebook_auth_url() -> str:
+    fb_redirect_uri = get_facebook_redirect_uri()
     fb_params = {
         "client_id": FB_CLIENT_ID,
-        "redirect_uri": FB_REDIRECT_URI or get_google_redirect_uri(),
+        "redirect_uri": fb_redirect_uri,
         "scope": "email,public_profile",
         "response_type": "code",
         "state": "facebook"
@@ -3413,16 +3432,17 @@ def handle_google_oauth_callback():
 
     if code and not is_authenticated():
         if state == "facebook":
-            # Facebook OAuth token exchange
+            # Facebook OAuth token exchange (POST with exact same normalized redirect_uri)
             fb_token_url = "https://graph.facebook.com/v19.0/oauth/access_token"
-            fb_params = {
+            fb_redirect_uri = get_facebook_redirect_uri()
+            fb_data = {
                 "client_id": FB_CLIENT_ID,
-                "redirect_uri": FB_REDIRECT_URI or get_google_redirect_uri(),
+                "redirect_uri": fb_redirect_uri,
                 "client_secret": FB_CLIENT_SECRET,
-                "code": code
+                "code": code.strip()
             }
             try:
-                resp = requests.get(fb_token_url, params=fb_params, timeout=12)
+                resp = requests.post(fb_token_url, data=fb_data, timeout=12)
                 token_json = resp.json()
                 access_token = token_json.get("access_token")
 
