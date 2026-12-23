@@ -71,15 +71,24 @@ CLOUDFLARE_TUNNEL_URL = get_secret("CLOUDFLARE_TUNNEL_URL", "https://winners-tim
 
 def get_google_redirect_uri() -> str:
     """
-    Dynamically returns the appropriate Google OAuth redirect_uri:
+    Dynamically returns the appropriate OAuth redirect_uri (without trailing slash):
     1. Checks GOOGLE_REDIRECT_URI or REDIRECT_URI in st.secrets / environment variables.
-    2. Inspects active Streamlit request headers to detect Streamlit Cloud, Cloudflare tunnel, or localhost.
-    3. Inspects active query params for host hints.
-    4. Defaults to http://localhost:8501.
+    2. Inspects st.context.url (most reliable on Streamlit Community Cloud across redirects).
+    3. Inspects active Streamlit request headers to detect Streamlit Cloud, Cloudflare tunnel, or localhost.
+    4. Inspects active query params for host hints.
+    5. Defaults to http://localhost:8501.
     """
     env_uri = get_secret("GOOGLE_REDIRECT_URI", "", "REDIRECT_URI")
     if env_uri:
         return env_uri.strip().rstrip("/")
+
+    try:
+        if hasattr(st, "context") and hasattr(st.context, "url") and st.context.url:
+            parsed_ctx = urlparse(str(st.context.url).strip())
+            if parsed_ctx.scheme in ("http", "https") and parsed_ctx.netloc:
+                return f"{parsed_ctx.scheme}://{parsed_ctx.netloc}".rstrip("/")
+    except Exception:
+        pass
 
     try:
         if hasattr(st, "context") and hasattr(st.context, "headers"):
@@ -87,12 +96,12 @@ def get_google_redirect_uri() -> str:
             host = (headers.get("x-forwarded-host") or headers.get("host") or "").lower().strip()
             origin = (headers.get("origin") or headers.get("referer") or "").lower().strip()
 
-            if "streamlit.app" in host:
+            if "streamlit.app" in host or "streamlit.io" in host:
                 return f"https://{host}".rstrip("/")
 
-            if "streamlit.app" in origin:
+            if "streamlit.app" in origin or "streamlit.io" in origin:
                 parsed_origin = urlparse(origin)
-                if parsed_origin.netloc and "streamlit.app" in parsed_origin.netloc:
+                if parsed_origin.netloc and ("streamlit.app" in parsed_origin.netloc or "streamlit.io" in parsed_origin.netloc):
                     return f"https://{parsed_origin.netloc}".rstrip("/")
 
             is_cf = bool(
@@ -3431,20 +3440,38 @@ def handle_google_oauth_callback():
         state = state[0]
 
     if code and not is_authenticated():
+        clean_code = str(code).strip()
+        if st.session_state.get("_last_processed_oauth_code") == clean_code:
+            st.query_params.clear()
+            return
+        st.session_state["_last_processed_oauth_code"] = clean_code
+
         if state == "facebook":
             # Facebook OAuth token exchange (POST with exact same normalized redirect_uri)
             fb_token_url = "https://graph.facebook.com/v19.0/oauth/access_token"
-            fb_redirect_uri = get_facebook_redirect_uri()
+            fb_redirect_uri = get_facebook_redirect_uri().rstrip("/")
             fb_data = {
                 "client_id": FB_CLIENT_ID,
                 "redirect_uri": fb_redirect_uri,
                 "client_secret": FB_CLIENT_SECRET,
-                "code": code.strip()
+                "code": clean_code
             }
             try:
                 resp = requests.post(fb_token_url, data=fb_data, timeout=12)
                 token_json = resp.json()
                 access_token = token_json.get("access_token")
+
+                # Fallback once with trailing slash only if Meta rejects redirect_uri format
+                if not access_token:
+                    err_obj = token_json.get("error")
+                    err_text = err_obj.get("message", "") if isinstance(err_obj, dict) else str(err_obj or "")
+                    if "redirect_uri" in err_text.lower():
+                        fb_data_slash = dict(fb_data, redirect_uri=f"{fb_redirect_uri}/")
+                        resp_retry = requests.post(fb_token_url, data=fb_data_slash, timeout=12)
+                        token_json_retry = resp_retry.json()
+                        if token_json_retry.get("access_token"):
+                            token_json = token_json_retry
+                            access_token = token_json.get("access_token")
 
                 if access_token:
                     userinfo_url = "https://graph.facebook.com/me"
@@ -3490,7 +3517,7 @@ def handle_google_oauth_callback():
                         err_msg = token_json["error"].get("message", "Failed to exchange Facebook authorization code.")
                     else:
                         err_msg = token_json.get("error_description", token_json.get("error", "Failed to exchange Facebook authorization code."))
-                    st.error(f"Facebook OAuth Failed: {err_msg}")
+                    st.error(f"Facebook OAuth Failed: {err_msg} (redirect_uri: {fb_redirect_uri})")
                     st.query_params.clear()
             except Exception as e:
                 st.error(f"Facebook authentication error: {str(e)}")
@@ -3500,7 +3527,7 @@ def handle_google_oauth_callback():
             # Google OAuth token exchange
             token_url = "https://oauth2.googleapis.com/token"
             token_data = {
-                "code": code,
+                "code": clean_code,
                 "client_id": GOOGLE_CLIENT_ID,
                 "client_secret": GOOGLE_CLIENT_SECRET,
                 "redirect_uri": get_google_redirect_uri(),
